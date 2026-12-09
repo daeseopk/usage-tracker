@@ -9,15 +9,14 @@ cask "usage-tracker" do
   desc "Menu bar app showing Claude Code plan usage, tokens and cost"
   homepage "https://github.com/daeseopk/usage-tracker"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Usage Tracker.app"
 
   # The app is ad-hoc signed, not notarized: clear the quarantine flag so Gatekeeper
   # does not block the first launch.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Usage Tracker.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Usage Tracker.app"]
   end
 
   uninstall quit: "io.github.daeseopk.UsageTracker"
