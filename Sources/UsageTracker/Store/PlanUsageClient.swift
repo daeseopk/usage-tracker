@@ -4,7 +4,7 @@ import UsageCore
 enum PlanUsageError: Error, Equatable {
     case credentialsNotFound
     case tokenExpired
-    case rateLimited
+    case rateLimited(retryAfter: TimeInterval?)
     case unauthorized
     case http(Int)
     case network
@@ -14,7 +14,7 @@ enum PlanUsageError: Error, Equatable {
         switch self {
         case .credentialsNotFound: "Claude Code 로그인 정보를 찾을 수 없습니다"
         case .tokenExpired: "토큰 만료 · Claude Code를 실행하면 자동 갱신됩니다"
-        case .rateLimited: "요청이 많아 잠시 후 다시 시도합니다"
+        case .rateLimited: "요청 한도 초과"
         case .unauthorized: "인증 실패 · Claude Code에서 다시 로그인해 주세요"
         case .http(let status): "서버 오류 (HTTP \(status))"
         case .network: "네트워크 연결 실패"
@@ -58,12 +58,14 @@ actor PlanUsageClient {
         } catch {
             throw .network
         }
-        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw .invalidResponse }
-        switch status {
+        guard let http = response as? HTTPURLResponse else { throw .invalidResponse }
+        switch http.statusCode {
         case 200: break
         case 401, 403: throw .unauthorized
-        case 429: throw .rateLimited
-        default: throw .http(status)
+        case 429:
+            let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
+            throw .rateLimited(retryAfter: retryAfter)
+        default: throw .http(http.statusCode)
         }
         do {
             return try PlanUsageParser.parse(data)

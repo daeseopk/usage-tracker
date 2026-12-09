@@ -22,4 +22,13 @@ struct UsageFormatTests {
     func tokens(count: Int, expected: String) {
         #expect(UsageFormat.tokens(count) == expected)
     }
+
+    @Test("formats elapsed time", arguments: [
+        (20.0, "방금"),
+        (300.0, "5분 전"),
+        (7_200.0, "2시간 전"),
+    ])
+    func ago(interval: Double, expected: String) {
+        #expect(UsageFormat.ago(interval) == expected)
+    }
 }

@@ -51,15 +51,25 @@ struct UsagePanel: View {
     private func content(_ snapshot: UsageSnapshot) -> some View {
         let plan = store.planUsage.usage
         BlockSection(
-            gauge: LimitGauge.session(plan: plan, snapshot: snapshot, customBudget: customBlockBudget),
+            gauge: LimitGauge.session(
+                plan: plan,
+                fetchedAt: store.planUsage.lastKnown?.fetchedAt,
+                snapshot: snapshot,
+                customBudget: customBlockBudget
+            ),
             block: snapshot.activeBlock,
             now: snapshot.generatedAt
         )
-        if let weekly = LimitGauge.weekly(plan: plan, snapshot: snapshot, customBudget: weeklyBudget) {
+        if let weekly = LimitGauge.weekly(
+            plan: plan,
+            fetchedAt: store.planUsage.lastKnown?.fetchedAt,
+            snapshot: snapshot,
+            customBudget: weeklyBudget
+        ) {
             WeeklyLimitRow(gauge: weekly, now: snapshot.generatedAt)
         }
         if let error = store.planUsage.error {
-            Label("공식 사용량: \(error.message)", systemImage: "exclamationmark.triangle")
+            Label(planErrorText(error), systemImage: "exclamationmark.triangle")
                 .font(.caption2)
                 .foregroundStyle(.orange)
         }
@@ -86,6 +96,13 @@ struct UsagePanel: View {
         }
     }
 
+    private func planErrorText(_ error: PlanUsageError) -> String {
+        guard let retryAt = store.planRetryAt, retryAt > Date() else {
+            return "공식 사용량: \(error.message)"
+        }
+        return "공식 사용량: \(error.message) · \(retryAt.formatted(date: .omitted, time: .shortened))에 재시도"
+    }
+
     private var placeholder: some View {
         Text(store.hasLogDirectory ? "로그를 읽는 중…" : "~/.claude/projects 폴더를 찾을 수 없습니다.")
             .font(.callout)
@@ -108,7 +125,7 @@ struct UsagePanel: View {
     }
 
     private func handleRefresh() {
-        store.refreshAll()
+        store.refreshAll(isManual: true)
     }
 
     private func handleRefreshIntervalChange(_ interval: RefreshInterval) {

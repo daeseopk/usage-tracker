@@ -1,7 +1,7 @@
 import Foundation
 
 /// One plan limit window as reported by the server (`/api/oauth/usage`, the data behind `/usage`).
-public struct LimitWindow: Equatable, Sendable {
+public struct LimitWindow: Codable, Equatable, Sendable {
     /// 0–100.
     public let percent: Double
     public let resetsAt: Date?
@@ -12,7 +12,7 @@ public struct LimitWindow: Equatable, Sendable {
     }
 }
 
-public struct PlanUsage: Equatable, Sendable {
+public struct PlanUsage: Codable, Equatable, Sendable {
     /// The 5-hour session window.
     public let session: LimitWindow?
     /// The 7-day window across all models.

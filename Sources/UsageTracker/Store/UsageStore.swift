@@ -13,13 +13,18 @@ import UsageCore
 final class UsageStore {
     /// 7-day stats plus one day of slack so a block crossing the boundary stays whole.
     private static let retention: TimeInterval = 8 * 24 * 60 * 60
-    private static let rateLimitBackoff: TimeInterval = 5 * 60
+    /// A manual refresh may call the endpoint at most this often.
+    private static let manualRefreshGap: TimeInterval = 30
+    /// Tick-driven fetches tolerate a little timer drift.
+    private static let tickGapTolerance = 0.9
     nonisolated private static let candidateRoots = [".claude/projects", ".config/claude/projects"]
 
     private(set) var snapshot: UsageSnapshot?
     private(set) var lastScanAt: Date?
     private(set) var malformedLineCount = 0
-    private(set) var planUsage: PlanUsageState = .loading
+    private(set) var planUsage: PlanUsageState
+    /// When the next official-usage call is allowed after a rate limit.
+    private(set) var planRetryAt: Date?
     let roots: [URL]
 
     @ObservationIgnored private var entries: [UsageEntry] = []
@@ -32,11 +37,23 @@ final class UsageStore {
     @ObservationIgnored private var needsRescan = false
     @ObservationIgnored private let planClient = PlanUsageClient()
     @ObservationIgnored private var planTask: Task<Void, Never>?
-    @ObservationIgnored private var planBackoffUntil: Date?
+    @ObservationIgnored private var pollState: PlanPollState
+    @ObservationIgnored private let planCache = PlanUsageCache()
 
     init(roots: [URL] = UsageStore.existingDefaultRoots()) {
         self.roots = roots
         self.scanner = LogScanner(roots: roots)
+        self.pollState = planCache.loadPollState()
+        let cached = planCache.loadUsage()
+        if let backoffUntil = pollState.backoffUntil, backoffUntil > Date() {
+            // Still waiting out a rate limit from a previous run: say so instead of "loading".
+            planUsage = .failed(.rateLimited(retryAfter: nil), last: cached)
+        } else if let cached {
+            planUsage = .loaded(cached.usage, fetchedAt: cached.fetchedAt)
+        } else {
+            planUsage = .loading
+        }
+        planRetryAt = pollState.backoffUntil
     }
 
     var hasLogDirectory: Bool { !roots.isEmpty }
@@ -67,7 +84,7 @@ final class UsageStore {
         let interval = refreshInterval.duration
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
-                self?.refreshAll()
+                self?.refreshAll(isManual: false)
                 do {
                     try await Task.sleep(for: interval)
                 } catch {
@@ -77,14 +94,20 @@ final class UsageStore {
         }
     }
 
-    func refreshAll() {
+    func refreshAll(isManual: Bool) {
         refresh()
-        refreshPlanUsage()
+        let gap = isManual
+            ? Self.manualRefreshGap
+            : TimeInterval(refreshInterval.rawValue) * Self.tickGapTolerance
+        refreshPlanUsage(minimumGap: gap)
     }
 
-    func refreshPlanUsage() {
+    private func refreshPlanUsage(minimumGap: TimeInterval) {
         guard planTask == nil else { return }
-        if let until = planBackoffUntil, until > Date() { return }
+        let now = Date()
+        guard pollState.canFetch(now: now, minimumGap: minimumGap) else { return }
+        pollState.recordAttempt(at: now)
+        planCache.savePollState(pollState)
         planTask = Task { [planClient] in
             let result: Result<PlanUsage, PlanUsageError>
             do throws(PlanUsageError) {
@@ -98,16 +121,20 @@ final class UsageStore {
 
     private func applyPlanUsage(_ result: Result<PlanUsage, PlanUsageError>) {
         planTask = nil
+        let now = Date()
         switch result {
         case .success(let usage):
-            planBackoffUntil = nil
-            planUsage = .loaded(usage, fetchedAt: Date())
+            pollState.recordSuccess()
+            planUsage = .loaded(usage, fetchedAt: now)
+            planCache.saveUsage(usage, fetchedAt: now)
         case .failure(let error):
-            if error == .rateLimited {
-                planBackoffUntil = Date().addingTimeInterval(Self.rateLimitBackoff)
+            if case .rateLimited(let retryAfter) = error {
+                pollState.recordRateLimit(at: now, retryAfter: retryAfter)
             }
-            planUsage = .failed(error, lastKnown: planUsage.usage)
+            planUsage = .failed(error, last: planUsage.lastKnown)
         }
+        planRetryAt = pollState.backoffUntil
+        planCache.savePollState(pollState)
     }
 
     func refresh() {
@@ -148,19 +175,26 @@ final class UsageStore {
     }
 }
 
+struct FetchedPlanUsage: Equatable {
+    let usage: PlanUsage
+    let fetchedAt: Date
+}
+
 enum PlanUsageState: Equatable {
     case loading
     case loaded(PlanUsage, fetchedAt: Date)
     /// Keeps the last good value on screen while the error is shown.
-    case failed(PlanUsageError, lastKnown: PlanUsage?)
+    case failed(PlanUsageError, last: FetchedPlanUsage?)
 
-    var usage: PlanUsage? {
+    var lastKnown: FetchedPlanUsage? {
         switch self {
         case .loading: nil
-        case .loaded(let usage, _): usage
-        case .failed(_, let lastKnown): lastKnown
+        case .loaded(let usage, let fetchedAt): FetchedPlanUsage(usage: usage, fetchedAt: fetchedAt)
+        case .failed(_, let last): last
         }
     }
+
+    var usage: PlanUsage? { lastKnown?.usage }
 
     var error: PlanUsageError? {
         if case .failed(let error, _) = self { return error }

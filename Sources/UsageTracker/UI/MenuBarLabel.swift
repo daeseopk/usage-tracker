@@ -31,6 +31,7 @@ struct MenuBarLabel: View {
     private func blockPercent(_ snapshot: UsageSnapshot) -> String {
         let gauge = LimitGauge.session(
             plan: store.planUsage.usage,
+            fetchedAt: store.planUsage.lastKnown?.fetchedAt,
             snapshot: snapshot,
             customBudget: customBlockBudget
         )

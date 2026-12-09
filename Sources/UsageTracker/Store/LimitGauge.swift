@@ -5,7 +5,7 @@ import UsageCore
 struct LimitGauge: Equatable {
     enum Source: Equatable {
         /// From the server, identical to `/usage`.
-        case official
+        case official(fetchedAt: Date?)
         /// Local estimate against a budget (used when the official value is unavailable).
         case estimate(BudgetSource)
     }
@@ -17,14 +17,25 @@ struct LimitGauge: Equatable {
 
     var caption: String {
         switch source {
-        case .official: "공식 사용량 (/usage와 동일)"
+        case .official(let fetchedAt):
+            fetchedAt.map { "공식 사용량 · \(UsageFormat.ago(Date().timeIntervalSince($0))) 갱신" }
+                ?? "공식 사용량 (/usage와 동일)"
         case .estimate(let budget): "\(budget.caption) · 예산 \(UsageFormat.tokens(budget.tokens))"
         }
     }
 
-    static func session(plan: PlanUsage?, snapshot: UsageSnapshot?, customBudget: Int) -> LimitGauge? {
+    static func session(
+        plan: PlanUsage?,
+        fetchedAt: Date?,
+        snapshot: UsageSnapshot?,
+        customBudget: Int
+    ) -> LimitGauge? {
         if let window = plan?.session {
-            return LimitGauge(ratio: window.percent / 100, resetsAt: window.resetsAt, source: .official)
+            return LimitGauge(
+                ratio: window.percent / 100,
+                resetsAt: window.resetsAt,
+                source: .official(fetchedAt: fetchedAt)
+            )
         }
         guard let snapshot,
               let block = snapshot.activeBlock,
@@ -37,9 +48,18 @@ struct LimitGauge: Equatable {
         )
     }
 
-    static func weekly(plan: PlanUsage?, snapshot: UsageSnapshot?, customBudget: Int) -> LimitGauge? {
+    static func weekly(
+        plan: PlanUsage?,
+        fetchedAt: Date?,
+        snapshot: UsageSnapshot?,
+        customBudget: Int
+    ) -> LimitGauge? {
         if let window = plan?.weekly {
-            return LimitGauge(ratio: window.percent / 100, resetsAt: window.resetsAt, source: .official)
+            return LimitGauge(
+                ratio: window.percent / 100,
+                resetsAt: window.resetsAt,
+                source: .official(fetchedAt: fetchedAt)
+            )
         }
         guard let snapshot, customBudget > 0 else { return nil }
         return LimitGauge(

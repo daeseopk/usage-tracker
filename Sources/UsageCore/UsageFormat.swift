@@ -31,6 +31,14 @@ public enum UsageFormat {
         return hours > 0 ? "\(hours)시간 \(minutes)분" : "\(minutes)분"
     }
 
+    /// 20s → "방금", 300s → "5분 전", 7_200s → "2시간 전".
+    public static func ago(_ interval: TimeInterval) -> String {
+        let minutes = Int(max(interval, 0) / 60)
+        if minutes < 1 { return "방금" }
+        if minutes < 60 { return "\(minutes)분 전" }
+        return "\(minutes / 60)시간 전"
+    }
+
     private static func compact(_ value: Double) -> String {
         let digits = value >= 100 ? 0 : (value >= 10 ? 1 : 2)
         let formatted = value.formatted(.number.precision(.fractionLength(0...digits)).locale(Locale(identifier: "en_US")))
