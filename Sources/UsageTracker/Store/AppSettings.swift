@@ -5,6 +5,31 @@ enum SettingsKey {
     static let blockTokenBudget = "blockTokenBudget"
     static let weeklyTokenBudget = "weeklyTokenBudget"
     static let labelStyle = "labelStyle"
+    static let refreshInterval = "refreshIntervalSeconds"
+}
+
+/// How often logs are rescanned and the official plan usage is polled.
+/// Log file changes are still picked up immediately through FSEvents.
+enum RefreshInterval: Int, CaseIterable, Identifiable {
+    case thirtySeconds = 30
+    case oneMinute = 60
+    case twoMinutes = 120
+    case fiveMinutes = 300
+    case tenMinutes = 600
+
+    static let defaultValue = RefreshInterval.oneMinute
+
+    var id: Int { rawValue }
+
+    var title: String {
+        rawValue < 60 ? "\(rawValue)초" : "\(rawValue / 60)분"
+    }
+
+    var duration: Duration { .seconds(rawValue) }
+
+    static func stored(in defaults: UserDefaults = .standard) -> RefreshInterval {
+        RefreshInterval(rawValue: defaults.integer(forKey: SettingsKey.refreshInterval)) ?? defaultValue
+    }
 }
 
 enum LabelStyle: String, CaseIterable, Identifiable {

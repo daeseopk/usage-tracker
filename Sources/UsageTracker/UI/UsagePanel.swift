@@ -13,7 +13,7 @@ struct UsagePanel: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             if isShowingSettings {
-                SettingsView()
+                SettingsView(onRefreshIntervalChange: handleRefreshIntervalChange)
             } else if let snapshot = store.snapshot {
                 content(snapshot)
             } else {
@@ -109,6 +109,10 @@ struct UsagePanel: View {
 
     private func handleRefresh() {
         store.refreshAll()
+    }
+
+    private func handleRefreshIntervalChange(_ interval: RefreshInterval) {
+        store.setRefreshInterval(interval)
     }
 
     private func handleToggleSettings() {

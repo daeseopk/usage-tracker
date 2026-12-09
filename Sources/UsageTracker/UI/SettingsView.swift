@@ -4,7 +4,10 @@ import SwiftUI
 struct SettingsView: View {
     private static let controlWidth: CGFloat = 150
 
+    let onRefreshIntervalChange: (RefreshInterval) -> Void
+
     @AppStorage(SettingsKey.labelStyle) private var labelStyle = LabelStyle.percentAndCost
+    @AppStorage(SettingsKey.refreshInterval) private var refreshInterval = RefreshInterval.defaultValue
     @AppStorage(SettingsKey.blockTokenBudget) private var blockBudget = 0
     @AppStorage(SettingsKey.weeklyTokenBudget) private var weeklyBudget = 0
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -22,6 +25,18 @@ struct SettingsView: View {
                     }
                 }
                 .labelsHidden()
+            }
+
+            row("갱신 주기", caption: "공식 사용량 조회와 로그 재확인 주기입니다. 로그 변경은 주기와 관계없이 바로 반영됩니다.") {
+                Picker("갱신 주기", selection: $refreshInterval) {
+                    ForEach(RefreshInterval.allCases) { interval in
+                        Text(interval.title).tag(interval)
+                    }
+                }
+                .labelsHidden()
+                .onChange(of: refreshInterval) { _, interval in
+                    onRefreshIntervalChange(interval)
+                }
             }
 
             row("블록 토큰 예산", caption: "공식 사용량을 못 가져올 때만 씁니다. 0이면 최근 8일 최대 블록을 100%로 봅니다.") {

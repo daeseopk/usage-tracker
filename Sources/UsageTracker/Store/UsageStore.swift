@@ -4,15 +4,15 @@ import UsageCore
 
 /// Owns the retained usage history and publishes a `UsageSnapshot` for the UI.
 ///
-/// Rescans logs on file-system changes and every 60 seconds (the tick also keeps
-/// time-based values such as "time until reset" current). The official plan usage is
-/// polled on the same tick only, never on file-system events, to stay gentle on the API.
+/// Rescans logs on file-system changes and on every tick (the user-set refresh interval,
+/// 60 seconds by default; the tick also keeps time-based values such as "time until reset"
+/// current). The official plan usage is polled on the tick only, never on file-system
+/// events, to stay gentle on the API.
 @MainActor
 @Observable
 final class UsageStore {
     /// 7-day stats plus one day of slack so a block crossing the boundary stays whole.
     private static let retention: TimeInterval = 8 * 24 * 60 * 60
-    private static let tickInterval: Duration = .seconds(60)
     private static let rateLimitBackoff: TimeInterval = 5 * 60
     nonisolated private static let candidateRoots = [".claude/projects", ".config/claude/projects"]
 
@@ -27,6 +27,7 @@ final class UsageStore {
     @ObservationIgnored private let scanner: LogScanner
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+    @ObservationIgnored private var refreshInterval = RefreshInterval.stored()
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var needsRescan = false
     @ObservationIgnored private let planClient = PlanUsageClient()
@@ -52,11 +53,23 @@ final class UsageStore {
         watcher = DirectoryWatcher(paths: roots.map(\.path)) { [weak self] in
             self?.refresh()
         }
+        startTicker()
+    }
+
+    func setRefreshInterval(_ interval: RefreshInterval) {
+        guard interval != refreshInterval else { return }
+        refreshInterval = interval
+        tickTask?.cancel()
+        startTicker()
+    }
+
+    private func startTicker() {
+        let interval = refreshInterval.duration
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
                 self?.refreshAll()
                 do {
-                    try await Task.sleep(for: Self.tickInterval)
+                    try await Task.sleep(for: interval)
                 } catch {
                     return
                 }

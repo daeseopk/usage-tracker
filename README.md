@@ -29,7 +29,7 @@ brew install --cask daeseopk/tap/usage-tracker
 
 ### 공식 한도 (세션 %, 주간 %, 리셋 시각)
 
-Claude Code가 macOS Keychain에 저장한 OAuth 토큰(`Claude Code-credentials`)을 `/usr/bin/security`로 읽어서, 60초마다 `https://api.anthropic.com/api/oauth/usage`를 호출합니다. `/usage` 명령이 보여 주는 값과 같은 데이터입니다.
+Claude Code가 macOS Keychain에 저장한 OAuth 토큰(`Claude Code-credentials`)을 `/usr/bin/security`로 읽어서, `https://api.anthropic.com/api/oauth/usage`를 주기적으로 호출합니다(기본 60초, 설정에서 30초~10분으로 변경). `/usage` 명령이 보여 주는 값과 같은 데이터입니다.
 
 - 토큰은 **읽기만** 합니다. 앱이 직접 갱신(refresh)하면 Claude Code에 저장된 refresh 토큰이 바뀌어 로그아웃될 수 있기 때문입니다. 토큰이 만료되면 Claude Code를 한 번 실행하세요. Claude Code가 갱신한 토큰을 앱이 다음 주기에 다시 읽습니다.
 - 토큰은 로그, 화면, 파일 어디에도 남기지 않고, 위 엔드포인트 외에는 보내지 않습니다.
@@ -43,7 +43,7 @@ Claude Code가 macOS Keychain에 저장한 OAuth 토큰(`Claude Code-credentials
 `~/.claude/projects/**/*.jsonl` (또는 `~/.config/claude/projects`)의 세션 로그를 읽습니다.
 
 - 파일마다 읽은 위치(byte offset)를 기억해 **새로 추가된 줄만** 읽습니다. 최근 8일 이내에 수정된 파일만 대상입니다.
-- FSEvents로 변경을 감지해 몇 초 안에 반영하고, 60초마다 한 번 더 확인합니다.
+- FSEvents로 변경을 감지해 몇 초 안에 반영하고, 설정한 갱신 주기마다 한 번 더 확인합니다.
 - 같은 응답이 여러 줄이나 파일에 기록될 수 있어서 `message.id + requestId`로 중복을 제거합니다.
 - **비용은 Anthropic API 정가 기준 추정치**입니다. 구독 플랜은 토큰 단위로 과금되지 않으므로, 같은 사용량을 API로 썼을 때의 금액이라는 뜻입니다. 단가는 `Sources/UsageCore/Pricing.swift`에 있습니다.
   - 캐시 쓰기: 입력 단가의 1.25배(5분 TTL), 2배(1시간 TTL)
