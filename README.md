@@ -58,3 +58,7 @@ Claude Code가 macOS Keychain에 저장한 OAuth 토큰(`Claude Code-credentials
 
 - **세션:** 첫 요청 시각을 정시로 내림한 뒤 5시간을 한 블록으로 보는 ccusage 방식의 근사치입니다. 공식 리셋 시각과 다를 수 있습니다.
 - **기준(100%):** 설정의 "블록 토큰 예산"입니다. 0이면 최근 8일 중 가장 많이 쓴 블록을 100%로 봅니다.
+
+## 고지
+
+이 프로젝트는 Anthropic과 관련이 없는 비공식 도구이며, Anthropic이 보증하거나 후원하지 않습니다. Claude, Claude Code 및 Claude 로고는 Anthropic, PBC의 상표입니다.
