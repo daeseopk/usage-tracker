@@ -2,6 +2,16 @@
 
 Claude Code 사용량을 macOS 상단바에서 바로 보여 주는 메뉴바 앱입니다.
 
+## 설치
+
+```bash
+brew install --cask daeseopk/tap/usage-tracker
+```
+
+업데이트는 `brew upgrade --cask usage-tracker`, 삭제는 `brew uninstall --cask usage-tracker`입니다. 설치 후 상단바에 아이콘이 나타나며, 계속 쓰려면 패널의 **설정 → 로그인 시 자동 실행**을 켜세요.
+
+## 기능
+
 - **세션(5시간) / 주간 한도 %와 리셋 시각**: `/usage` 명령과 같은 공식 값
 - **오늘 / 최근 7일 토큰과 추정 비용**: 로컬 세션 로그로 계산
 - **현재 세션의 토큰 소모 속도와 모델별 사용량**
@@ -16,14 +26,6 @@ Claude Code 사용량을 macOS 상단바에서 바로 보여 주는 메뉴바 �
 
 - macOS 14 (Sonoma) 이상 · Apple Silicon / Intel 모두 지원
 - Claude Code에 로그인되어 있을 것 (공식 사용량 조회에 필요)
-
-## 설치
-
-```bash
-brew install --cask daeseopk/tap/usage-tracker
-```
-
-업데이트는 `brew upgrade --cask usage-tracker`, 삭제는 `brew uninstall --cask usage-tracker`입니다. 설치 후 상단바에 아이콘이 나타나며, 계속 쓰려면 패널의 **설정 → 로그인 시 자동 실행**을 켜세요.
 
 ## 동작 방식
 
