@@ -14,25 +14,20 @@ Claude Code 사용량을 macOS 상단바에서 바로 보여 주는 메뉴바 �
 
 ## 요구 사항
 
-- macOS 14 (Sonoma) 이상
-- Xcode 16 이상 (Swift 6 툴체인)
+- macOS 14 (Sonoma) 이상 · Apple Silicon / Intel 모두 지원
 - Claude Code에 로그인되어 있을 것 (공식 사용량 조회에 필요)
 
-## 빌드 & 실행
+## 설치
 
-```bash
-# 테스트
-swift test
-
-# .app 번들 생성 (ad-hoc 서명) → build/Usage Tracker.app
-./scripts/bundle.sh
-open "build/Usage Tracker.app"
-
-# 개발 중 바로 실행
-swift run
-```
-
-계속 쓰려면 `build/Usage Tracker.app`을 `/Applications`로 옮기고, 패널의 **설정 → 로그인 시 자동 실행**을 켜세요. 자동 실행은 `.app` 번들로 실행했을 때만 켤 수 있습니다.
+1. [Releases](https://github.com/daeseopk/usage-tracker/releases/latest)에서 `UsageTracker-vX.Y.Z.zip`을 받아 압축을 풉니다.
+2. `Usage Tracker.app`을 `/Applications` 폴더로 옮깁니다.
+3. 앱을 엽니다. Apple 공증을 받지 않은 앱이라 처음 실행할 때 "확인되지 않은 개발자" 경고가 뜹니다. 아래 둘 중 하나로 한 번만 허용하면 됩니다.
+   - **시스템 설정 → 개인정보 보호 및 보안**에서 맨 아래 **"그래도 열기"**를 누릅니다.
+   - 또는 터미널에서 아래 명령을 실행합니다.
+     ```bash
+     xattr -dr com.apple.quarantine "/Applications/Usage Tracker.app"
+     ```
+4. 상단바에 아이콘이 나타납니다. 계속 쓰려면 패널의 **설정 → 로그인 시 자동 실행**을 켜세요.
 
 ## 동작 방식
 
