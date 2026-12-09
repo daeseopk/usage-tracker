@@ -9,7 +9,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(nsImage: SparkIcon.image)
+            Image(nsImage: MenuBarIcon.image)
             Text(title)
                 .monospacedDigit()
         }
