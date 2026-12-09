@@ -1,0 +1,60 @@
+name: Release
+
+# Every merge into main publishes v<CFBundleShortVersionString> from Resources/Info.plist.
+# If that tag already exists the release is skipped, so bump the version to ship a new one.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release v$version already exists. Bump CFBundleShortVersionString to publish a new release."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: steps.version.outputs.exists == 'false'
+        with:
+          xcode-version: latest-stable
+
+      - name: Test
+        if: steps.version.outputs.exists == 'false'
+        run: swift test
+
+      - name: Build and zip
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          ./scripts/bundle.sh
+          # ditto keeps the bundle structure and ad-hoc signature intact.
+          ditto -c -k --keepParent "build/Usage Tracker.app" "build/UsageTracker-${{ steps.version.outputs.tag }}.zip"
+
+      - name: Publish release
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "build/UsageTracker-${{ steps.version.outputs.tag }}.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Usage Tracker ${{ steps.version.outputs.tag }}" \
+            --generate-notes \
+            --notes "macOS 14+ · Universal (Apple Silicon / Intel). 설치 방법은 README를 참고하세요."
