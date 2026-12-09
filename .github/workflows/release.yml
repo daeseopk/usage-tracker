@@ -58,3 +58,26 @@ jobs:
             --title "Usage Tracker ${{ steps.version.outputs.tag }}" \
             --generate-notes \
             --notes "macOS 14+ · Universal (Apple Silicon / Intel). 설치 방법은 README를 참고하세요."
+
+      - name: Update Homebrew tap
+        if: steps.version.outputs.exists == 'false'
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set; skipping the Homebrew tap update."
+            exit 0
+          fi
+          version="${TAG#v}"
+          sha="$(shasum -a 256 "build/UsageTracker-$TAG.zip" | cut -d' ' -f1)"
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/daeseopk/homebrew-tap.git" tap
+          mkdir -p tap/Casks
+          sed -e "s/__VERSION__/$version/" -e "s/__SHA256__/$sha/" \
+            packaging/homebrew/usage-tracker.rb.template > tap/Casks/usage-tracker.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/usage-tracker.rb
+          git commit -m "usage-tracker $version"
+          git push origin HEAD:main

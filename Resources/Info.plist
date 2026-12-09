@@ -7,7 +7,7 @@
     <key>CFBundleExecutable</key>
     <string>UsageTracker</string>
     <key>CFBundleIdentifier</key>
-    <string>dev.local.UsageTracker</string>
+    <string>io.github.daeseopk.UsageTracker</string>
     <key>CFBundleName</key>
     <string>Usage Tracker</string>
     <key>CFBundleDisplayName</key>

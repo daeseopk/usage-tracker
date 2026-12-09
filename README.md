@@ -19,6 +19,16 @@ Claude Code 사용량을 macOS 상단바에서 바로 보여 주는 메뉴바 �
 
 ## 설치
 
+### Homebrew (권장)
+
+```bash
+brew install --cask daeseopk/tap/usage-tracker
+```
+
+업데이트는 `brew upgrade --cask usage-tracker`, 삭제는 `brew uninstall --cask usage-tracker`입니다.
+
+### 직접 다운로드
+
 1. [Releases](https://github.com/daeseopk/usage-tracker/releases/latest)에서 `UsageTracker-vX.Y.Z.zip`을 받아 압축을 풉니다.
 2. `Usage Tracker.app`을 `/Applications` 폴더로 옮깁니다.
 3. 앱을 엽니다. Apple 공증을 받지 않은 앱이라 처음 실행할 때 "확인되지 않은 개발자" 경고가 뜹니다. 아래 둘 중 하나로 한 번만 허용하면 됩니다.
