@@ -48,6 +48,14 @@ struct LimitGauge: Equatable {
         )
     }
 
+    static func scoped(_ limit: ScopedLimit, fetchedAt: Date?) -> LimitGauge {
+        LimitGauge(
+            ratio: limit.window.percent / 100,
+            resetsAt: limit.window.resetsAt,
+            source: .official(fetchedAt: fetchedAt)
+        )
+    }
+
     static func weekly(
         plan: PlanUsage?,
         fetchedAt: Date?,

@@ -32,6 +32,50 @@ struct PlanUsageParserTests {
         #expect(usage == PlanUsage(session: nil, weekly: nil))
     }
 
+    private func parseLimits(_ limits: String) throws -> PlanUsage {
+        try PlanUsageParser.parse(Data(#"{"seven_day":{"utilization":29},"limits":\#(limits)}"#.utf8))
+    }
+
+    @Test("parses a model-scoped weekly limit")
+    func scopedLimit() throws {
+        let usage = try parseLimits("""
+        [{"kind":"weekly_scoped","percent":54,"percent_precise":53.6,"resets_at":"2026-12-16T09:00:00.311735+00:00",
+          "scope":{"model":{"id":null,"display_name":"Fable"},"surface":null}}]
+        """)
+        let resetsAt = try Date.ISO8601FormatStyle().parse("2026-12-16T09:00:00Z")
+        #expect(usage.scoped == [ScopedLimit(name: "Fable", window: LimitWindow(percent: 53.6, resetsAt: resetsAt))])
+    }
+
+    @Test("falls back to the rounded scoped percent")
+    func scopedRoundedPercent() throws {
+        let usage = try parseLimits(#"[{"kind":"weekly_scoped","percent":54,"scope":{"model":{"display_name":"Fable"}}}]"#)
+        #expect(usage.scoped.first?.window.percent == 54)
+    }
+
+    @Test("ignores limits that are not model-scoped weekly windows")
+    func unscopedLimits() throws {
+        let usage = try parseLimits(#"[{"kind":"session","percent":11,"scope":null},{"kind":"weekly_all","percent":29,"scope":null}]"#)
+        #expect(usage.scoped.isEmpty)
+    }
+
+    @Test("skips a malformed entry and keeps the valid ones")
+    func malformedScopedEntry() throws {
+        let usage = try parseLimits(#"[{"kind":"weekly_scoped","percent":"?"},42,{"kind":"weekly_scoped","percent":54,"scope":{"model":{"display_name":"Fable"}}}]"#)
+        #expect(usage.scoped.map(\.name) == ["Fable"])
+    }
+
+    @Test("keeps the main windows when limits has an unexpected shape")
+    func unexpectedLimitsShape() throws {
+        #expect(try parseLimits(#"{"new":"shape"}"#).weekly?.percent == 29)
+    }
+
+    @Test("decodes a value cached by a version without scoped limits")
+    func legacyCache() throws {
+        let cached = Data(#"{"weekly":{"percent":29}}"#.utf8)
+        let usage = try JSONDecoder().decode(PlanUsage.self, from: cached)
+        #expect(usage == PlanUsage(session: nil, weekly: LimitWindow(percent: 29, resetsAt: nil)))
+    }
+
     @Test("rejects a non-JSON body")
     func invalid() {
         #expect(throws: PlanUsageParseError.invalidJSON) {

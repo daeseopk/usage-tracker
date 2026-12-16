@@ -66,7 +66,14 @@ struct UsagePanel: View {
             snapshot: snapshot,
             customBudget: weeklyBudget
         ) {
-            WeeklyLimitRow(gauge: weekly, now: snapshot.generatedAt)
+            WeeklyLimitRow(title: "주간 한도", gauge: weekly, now: snapshot.generatedAt)
+        }
+        ForEach(plan?.scoped ?? []) { limit in
+            WeeklyLimitRow(
+                title: "주간 한도 · \(limit.name)",
+                gauge: LimitGauge.scoped(limit, fetchedAt: store.planUsage.lastKnown?.fetchedAt),
+                now: snapshot.generatedAt
+            )
         }
         if let error = store.planUsage.error {
             Label(planErrorText(error), systemImage: "exclamationmark.triangle")
